@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI-创作与世界</title>
+  <link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">AI</div>
+        <div>
+          <h1>AI-创作与世界</h1>
+          <p>独立窗口创作工作台</p>
+        </div>
+      </div>
+      <nav class="nav" aria-label="主导航">
+        <button class="nav-item active" data-view="dashboard" data-tip="查看资产统计、近期更新，并把人设、世界和故事组合成可直接调用的提示词。">总览</button>
+        <button class="nav-item" data-view="personas" data-tip="保存 AI 人设，支持绑定专属 API 分组和模型。">人设库</button>
+        <button class="nav-item" data-view="users" data-tip="保存用户 {{user}} 的身份设定，可在聊天中作为发言身份使用。">用户身份</button>
+        <button class="nav-item" data-view="worlds" data-tip="管理世界观、势力、规则、地点和美术风格。">世界设定</button>
+        <button class="nav-item" data-view="stories" data-tip="管理长线或短线故事走向、节点和限制。">故事设定</button>
+        <button class="nav-item" data-view="chat" data-tip="让多个人设轮流发言，每个角色可调用不同模型。">多人 AI 聊天</button>
+        <button class="nav-item" data-view="documents" data-tip="导入小说或片段，进行小说分析和人物提炼，并保存到人设库。">文档分析</button>
+        <button class="nav-item" data-view="models" data-tip="刷新 Ollama/API/本地目录模型清单，并标记模型来源。">模型目录</button>
+        <button class="nav-item" data-view="generators" data-tip="调用 ComfyUI、WebUI 或 TTS 后端生成图像与配音。">生图与配音</button>
+        <button class="nav-item" data-view="settings" data-tip="设置多组 Ollama/API、生成后端和本地模型目录。">接口与环境</button>
+        <button class="nav-item" data-view="docs" data-tip="查看软件使用说明、桌面版运行和绿色打包建议。">说明</button>
+      </nav>
+      <div class="sidebar-footer">
+            <span id="saveStatus">桌面项目已启用本地保存</span>
+      </div>
+    </aside>
+
+    <main class="workspace">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Local Creative OS</p>
+          <h2 id="viewTitle">总览</h2>
+        </div>
+        <div class="status-strip" aria-label="系统状态">
+          <div class="status-pill" id="hardwareStatus">硬件：读取中</div>
+          <div class="status-pill" id="taskStatus">任务：空闲</div>
+        </div>
+        <div class="top-actions">
+          <label class="mode-toggle">
+            <input id="modeToggle" type="checkbox">
+            <span data-tip="切换创作模板的模式标记，不绕过任何第三方服务规则。">NSFW 模式</span>
+          </label>
+          <button id="exportWorkspace" class="secondary" data-tip="把当前资产、接口分组、模型目录和会话导出为 JSON。">导出工作区</button>
+          <label class="file-button secondary" data-tip="导入此前导出的 JSON 工作区。">
+            导入工作区
+            <input id="importWorkspace" type="file" accept=".json,application/json">
+          </label>
+        </div>
+      </header>
+
+      <section class="view active" id="dashboard" data-title="总览">
+        <div class="dashboard-grid">
+          <section class="panel metrics-panel">
+            <div class="section-head">
+              <h3>项目资产</h3>
+              <button id="seedDemo" class="ghost" data-tip="追加一套人设、世界和故事示例，方便测试软件流程。">载入示例</button>
+            </div>
+            <div class="metrics" id="metrics"></div>
+          </section>
+          <section class="panel">
+            <div class="section-head">
+              <h3>近期资产</h3>
+              <span class="muted">按最近更新排序</span>
+            </div>
+            <div id="recentItems" class="recent-list"></div>
+          </section>
+          <section class="panel wide">
+            <div class="section-head">
+              <h3>创作组装台</h3>
+              <button id="composePrompt" class="primary" data-tip="把选中的人设、世界和故事合并成一段可复制给 AI 的完整提示词。">生成综合提示词</button>
+            </div>
+            <div class="compose-grid">
+              <select id="composePersona"></select>
+              <select id="composeWorld"></select>
+              <select id="composeStory"></select>
+            </div>
+            <textarea id="composedPrompt" rows="10" placeholder="选择人设、世界和故事后生成可直接给 AI 使用的综合提示词。"></textarea>
+          </section>
+        </div>
+      </section>
+
+      <section class="view" id="personas" data-title="人设库">
+        <div class="library-layout" data-library="personas"></div>
+      </section>
+
+      <section class="view" id="users" data-title="用户身份">
+        <div class="library-layout" data-library="users"></div>
+      </section>
+
+      <section class="view" id="worlds" data-title="世界设定">
+        <div class="library-layout" data-library="worlds"></div>
+      </section>
+
+      <section class="view" id="stories" data-title="故事设定">
+        <div class="library-layout" data-library="stories"></div>
+      </section>
+
+      <section class="view" id="chat" data-title="多人 AI 聊天">
+        <div class="chat-layout">
+          <section class="panel chat-control">
+            <div class="section-head">
+              <h3>会话设置</h3>
+              <button id="newChat" class="ghost" data-tip="创建新的多人聊天会话。">新建会话</button>
+            </div>
+            <label>会话</label>
+            <select id="chatSelect"></select>
+            <label>聊天室整体设定</label>
+            <textarea id="chatRoomPrompt" rows="4" placeholder="例如：保持轻松口吻，注重互动感，避免过度解释。"></textarea>
+            <label>调用接口</label>
+            <select id="chatApiSelect"></select>
+            <p class="hint">会话接口只作为默认值；如果人设绑定了专属接口或模型，聊天时会优先使用人设设置。</p>
+            <label>用户 {{user}} 身份</label>
+            <div class="user-identity-box">
+              <label class="mode-toggle user-toggle" data-tip="启用后，你发送的消息会使用所选用户身份，并把用户人设写入 AI 的上下文。">
+                <input id="chatUseUserProfile" type="checkbox">
+                <span>启用用户身份</span>
+              </label>
+              <select id="chatUserProfileSelect" data-tip="选择保存的用户身份，或选择一个已保存 AI 人设作为你的发言身份。"></select>
+            </div>
+            <label>参与 AI 人设</label>
+            <div class="participant-picker">
+              <select id="chatPersonaGroupSelect" data-tip="先选择人设分组，再从该分组添加角色。"></select>
+              <select id="chatPersonaAddSelect" data-tip="选择要加入当前聊天室的人设。"></select>
+              <button id="addChatPersona" class="secondary" data-tip="把选中的人设加入当前会话参与列表。">添加</button>
+            </div>
+            <div id="chatParticipants" class="participant-list"></div>
+            <p class="hint">每个角色可以单独指定 API、模型和额外设定。</p>
+            <button id="saveChatSetup" class="secondary" data-tip="保存当前会话的参与角色。">保存会话设置</button>
+            <button id="runAiRound" class="primary" data-tip="让所有勾选角色按顺序各回复一次，每个角色使用自己绑定的模型。">多人轮询一次</button>
+          </section>
+          <section class="panel chat-panel">
+            <div id="chatMessages" class="messages"></div>
+            <div id="chatHeightHandle" class="resize-row-handle" title="拖动调整对话显示区域高度"></div>
+            <div class="chat-input-row">
+              <textarea id="chatInput" rows="3" placeholder="输入旁白、指令或玩家发言。"></textarea>
+              <button id="sendChat" class="primary" data-tip="把输入内容作为用户消息加入当前会话。">发送</button>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section class="view" id="documents" data-title="文档分析">
+        <div class="document-layout">
+          <section class="panel document-control">
+            <div class="section-head">
+              <h3>导入与分析</h3>
+              <label class="file-button primary" data-tip="导入 txt 或 md 小说、片段、会话内容。">
+                导入文档
+                <input id="documentImport" type="file" accept=".txt,.md,.log,.csv,.json,.html,.htm,.docx,.epub,text/plain,text/markdown,text/html,application/json">
+              </label>
+            </div>
+            <label>分析项目</label>
+            <select id="documentProjectSelect"></select>
+            <label>分析模式</label>
+            <select id="documentMode">
+              <option value="quick">快速模式：短篇、片段、会话内容</option>
+              <option value="chapter">章节模式：中短篇小说拆章分析</option>
+              <option value="refine">精炼模式：快速提炼摘要、人物和可保存设定</option>
+              <option value="deep">深度模式：分层拆解章节、关系、世界和故事记忆</option>
+            </select>
+            <label>分析调用模型</label>
+            <select id="documentApiSelect"></select>
+            <label class="mode-toggle rag-inline" data-tip="快速模式和章节模式默认可只用本地规则；开启后会额外调用所选模型进行 AI 增强。精炼模式和深度模式始终必须调用 AI。">
+              <input id="documentUseAiForBaseModes" type="checkbox">
+              <span>快速/章节模式也调用 AI 增强</span>
+            </label>
+            <label class="mode-toggle rag-inline" data-tip="第一阶段只记录配置并在需要时作为模型调用入口；深度 RAG 索引会在后续阶段接入。">
+              <input id="documentUseRag" type="checkbox">
+              <span>本次启用 RAG 配置</span>
+            </label>
+            <div class="button-row">
+              <button id="runDocumentAnalysis" class="primary" data-tip="按所选模式分析当前文档，生成小说档案和角色候选。">开始分析</button>
+              <button id="exportDocumentProject" class="secondary" data-tip="导出当前分析项目，包含小说分析、章节分析和角色候选。">导出分析档案</button>
+              <button id="deleteDocumentProject" class="danger" data-tip="删除当前分析项目，不影响已保存到人设库的人物。">删除项目</button>
+            </div>
+            <p class="hint">请选择聊天/生成类模型进行分析；bge、embed 等 RAG 嵌入模型只用于检索配置，不用于正文分析。</p>
+            <div id="documentProjectList" class="stack-list"></div>
+          </section>
+
+          <section class="panel document-main">
+            <div class="section-head">
+              <h3>小说分析</h3>
+              <span id="documentStatus" class="muted">等待导入文档</span>
+            </div>
+            <div id="novelAnalysis" class="analysis-grid"></div>
+            <div class="button-row document-save-row">
+              <button id="saveWorldFromDocument" class="secondary" data-tip="把当前文档分析出的世界观保存到世界设定库。">保存世界设定</button>
+              <button id="saveStoryFromDocument" class="secondary" data-tip="把当前文档分析出的故事记忆保存到故事设定库。">保存故事记忆</button>
+            </div>
+            <div class="section-head sub-head">
+              <h3>章节拆解</h3>
+              <span class="muted">章节模式会生成更完整记录</span>
+            </div>
+            <div id="chapterAnalysis" class="chapter-list"></div>
+            <div class="section-head sub-head">
+              <h3>文档内容对照</h3>
+              <span class="muted">用于核对分析结果</span>
+            </div>
+            <pre id="documentContentPreview" class="document-preview"></pre>
+          </section>
+
+          <section class="panel document-characters">
+            <div class="section-head">
+              <h3>人物提炼</h3>
+              <button id="saveAllExtractedPersonas" class="primary" data-tip="把全部未保存的角色候选批量保存到人设库。">批量保存人设</button>
+            </div>
+            <label>保存到分组</label>
+            <select id="documentPersonaGroup"></select>
+            <div id="documentPersonaGroupBar" class="group-bar" aria-label="文档人物保存分组快捷栏"></div>
+            <div class="group-actions compact-actions">
+              <button id="documentAddPersonaGroup" class="secondary" data-tip="新增人物提炼保存分组。">新分组</button>
+              <button id="documentRenamePersonaGroup" class="secondary" data-tip="重命名当前保存分组。">重命名</button>
+              <button id="documentMovePersonaGroupUp" class="secondary" data-tip="将当前保存分组向前移动。">前移</button>
+              <button id="documentMovePersonaGroupDown" class="secondary" data-tip="将当前保存分组向后移动。">后移</button>
+              <button id="documentDeletePersonaGroup" class="danger" data-tip="删除当前保存分组，已有资产会迁移到其他分组。">删除分组</button>
+            </div>
+            <div id="extractedCharacters" class="character-list"></div>
+          </section>
+        </div>
+      </section>
+
+      <section class="view" id="models" data-title="模型目录">
+        <div class="settings-grid">
+          <section class="panel">
+            <div class="section-head">
+              <h3>模型刷新</h3>
+              <div class="button-row">
+                <button id="refreshOllamaModels" class="primary" data-tip="从所有 Ollama 与 OpenAI 兼容 API 分组拉取模型列表，并刷新来源标记。">拉取接口模型</button>
+                <button id="scanLocalModels" class="secondary" data-tip="桌面版可选择本地模型目录并扫描常见模型文件。">扫描本地目录</button>
+              </div>
+            </div>
+            <label>手动模型目录</label>
+            <div class="group-row">
+              <input id="manualModelDir" placeholder="例如：D:\AI\Models 或 portable\models">
+              <button id="addModelDir" class="secondary" data-tip="把目录加入模型来源列表，下一次刷新时会保留来源。">加入目录</button>
+            </div>
+            <p class="hint">每次拉取都会先刷新同来源的旧记录，再写入最新模型清单；模型会标记来源类型、来源名称、接口分组和刷新时间。</p>
+            <pre id="modelRefreshLog" class="result-box"></pre>
+          </section>
+          <section class="panel">
+            <div class="section-head">
+              <h3>模型来源</h3>
+              <button id="clearModelCatalog" class="danger" data-tip="清空当前缓存的模型目录，不会删除真实模型文件。">清空目录缓存</button>
+            </div>
+            <div id="modelSourceList" class="stack-list"></div>
+          </section>
+          <section class="panel">
+            <div class="section-head">
+              <h3>RAG 分析设置</h3>
+              <button id="saveRagSettings" class="primary" data-tip="保存文档分析专用的 RAG 开关、接口和模型。">保存 RAG 设置</button>
+            </div>
+            <label class="mode-toggle rag-inline" data-tip="开启后，文档分析会记录 RAG 配置；深度索引功能将在后续阶段使用该设置。">
+              <input id="ragEnabled" type="checkbox">
+              <span>默认启用 RAG</span>
+            </label>
+            <label>RAG 调用接口</label>
+            <select id="ragApiSelect"></select>
+            <label>RAG 模型</label>
+            <input id="ragModel" list="modelOptions" placeholder="选择或手动输入模型名">
+            <label>切块长度</label>
+            <input id="ragChunkSize" type="number" min="500" step="100" placeholder="1800">
+            <label>重叠长度</label>
+            <input id="ragOverlap" type="number" min="0" step="20" placeholder="180">
+            <p class="hint">RAG 模型与聊天/生图模型分开保存，可单独选择 Ollama 或 API 分组中的模型。</p>
+          </section>
+          <section class="panel wide">
+            <div class="section-head">
+              <h3>已发现模型</h3>
+              <span class="muted">用于角色绑定和接口分组选择</span>
+            </div>
+            <div id="modelCatalog" class="model-table"></div>
+          </section>
+        </div>
+      </section>
+
+      <section class="view" id="generators" data-title="生图与配音">
+        <div class="generator-grid">
+          <section class="panel">
+            <div class="section-head">
+              <h3>实时生图</h3>
+              <button id="callImageBackend" class="primary" data-tip="把当前提示词发送到选中的 ComfyUI 或 WebUI 后端。">发送生图请求</button>
+            </div>
+            <label>后端</label>
+            <select id="imageBackendSelect"></select>
+            <label>组合提示词</label>
+            <textarea id="imagePrompt" rows="7" placeholder="输入正向提示词，或从总览页生成后粘贴。"></textarea>
+            <label>负向提示词</label>
+            <textarea id="negativePrompt" rows="3" placeholder="低质量、畸形、错误 anatomy 等。"></textarea>
+            <label>ComfyUI 工作流 JSON，可使用 {{prompt}} 和 {{negative}}</label>
+            <textarea id="workflowJson" rows="8" placeholder="导入或粘贴 ComfyUI workflow_api.json。WebUI 模式可留空。"></textarea>
+            <label class="file-button secondary inline-file">
+              导入工作流文件
+              <input id="workflowImport" type="file" accept=".json,application/json">
+            </label>
+            <pre id="imageResult" class="result-box"></pre>
+          </section>
+          <section class="panel">
+            <div class="section-head">
+              <h3>配音任务</h3>
+              <button id="callVoiceBackend" class="primary" data-tip="把文本发送到 TTS 后端，返回音频任务或结果。">发送配音请求</button>
+            </div>
+            <label>后端</label>
+            <select id="voiceBackendSelect"></select>
+            <label>角色音色</label>
+            <input id="voiceName" placeholder="例如：沉稳女声、少年、旁白">
+            <label>文本</label>
+            <textarea id="voiceText" rows="12" placeholder="输入需要配音的台词或旁白。"></textarea>
+            <pre id="voiceResult" class="result-box"></pre>
+          </section>
+        </div>
+      </section>
+
+      <section class="view" id="settings" data-title="接口与环境">
+        <div class="settings-grid">
+          <section class="panel">
+            <div class="section-head">
+              <h3>AI 接口分组</h3>
+              <button id="newApiGroup" class="ghost" data-tip="新增一组 Ollama、OpenAI 兼容或自定义 API 配置。">新增</button>
+            </div>
+            <div id="apiGroupList" class="stack-list"></div>
+            <div class="form-grid">
+              <input id="apiName" placeholder="分组名称">
+              <select id="apiType">
+                <option value="ollama">Ollama</option>
+                <option value="openai-compatible">OpenAI 兼容 API</option>
+                <option value="custom">自定义</option>
+              </select>
+              <input id="apiEndpoint" placeholder="接口地址">
+              <input id="apiModel" placeholder="模型名称">
+              <input id="apiKey" type="password" placeholder="API Key，可留空">
+            </div>
+            <button id="saveApiGroup" class="primary" data-tip="保存当前 API 分组。角色可绑定到任意分组。">保存接口分组</button>
+          </section>
+          <section class="panel">
+            <div class="section-head">
+              <h3>生成后端</h3>
+              <button id="saveBackends" class="primary" data-tip="保存 ComfyUI、WebUI、TTS 和默认分组设置。">保存后端</button>
+            </div>
+            <label>ComfyUI 地址</label>
+            <input id="comfyEndpoint" placeholder="http://127.0.0.1:8188">
+            <label>Stable Diffusion WebUI 地址</label>
+            <input id="webuiEndpoint" placeholder="http://127.0.0.1:7860">
+            <label>配音/TTS 地址</label>
+            <input id="ttsEndpoint" placeholder="http://127.0.0.1:5000/tts">
+            <label>默认保存分组</label>
+            <input id="defaultGroupName" placeholder="默认">
+            <p class="hint">桌面版配置保存在软件本地存储；导出工作区时可一并迁移到其他电脑。</p>
+          </section>
+          <section class="panel">
+            <div class="section-head">
+              <h3>默认模型</h3>
+              <button id="saveGlobalModel" class="primary" data-tip="保存默认全局模型。">保存</button>
+            </div>
+            <label>默认全局模型</label>
+            <input id="defaultGlobalModel" list="modelOptions" placeholder="未单独指定时使用">
+            <p class="hint">适用于聊天、模型分析和一般调用。RAG 相关调用会优先使用单独保存的 RAG 模型。</p>
+          </section>
+          <section class="panel wide">
+            <div class="section-head">
+              <h3>运行后台</h3>
+              <span id="runtimeUpdated" class="muted">待更新</span>
+            </div>
+            <div id="runtimeSummary" class="runtime-summary"></div>
+            <div class="runtime-grid">
+              <div class="runtime-card">
+                <div class="runtime-label">当前任务</div>
+                <div id="runtimeTask" class="runtime-value">空闲</div>
+              </div>
+              <div class="runtime-card">
+                <div class="runtime-label">后台状态</div>
+                <div id="hardwareStatusDetail" class="runtime-value">等待读取</div>
+              </div>
+            </div>
+            <div id="runtimeLog" class="runtime-log"></div>
+          </section>
+          <section class="panel wide">
+            <div class="section-head">
+              <h3>绿色运行建议</h3>
+            </div>
+            <div class="doc-text compact">
+              <p>当前已升级为 Electron 独立窗口软件项目。开发运行使用 <strong>start-desktop.bat</strong>；后续可用 electron-builder 打包为绿色免安装目录。</p>
+              <p>portable 子目录用于放置便携运行时、Ollama、ComfyUI、WebUI 和模型目录；本应用的数据可通过“导出工作区”迁移。</p>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section class="view" id="docs" data-title="说明">
+        <article class="panel doc-text">
+          <h3>软件说明</h3>
+          <p>“AI-创作与世界”用于管理可直接调用的 AI 人设、世界观、故事主线、多人 AI 会话、生图与配音任务。当前项目已按独立窗口桌面软件组织，渲染界面复用本地页面，桌面壳负责窗口、目录扫描和后续绿色打包。</p>
+          <h4>推荐流程</h4>
+          <ol>
+            <li>在人设库、世界设定、故事设定中选择模板并保存资产。</li>
+            <li>在总览页选择一个人设、世界和故事，生成综合提示词。</li>
+            <li>在多人 AI 聊天中选择多个角色，接入 Ollama 或 OpenAI 兼容 API 进行互动。</li>
+            <li>在文档分析页导入 txt/md 小说，生成小说分析档案，并把提炼出的角色保存为人设。</li>
+            <li>在模型目录页刷新 Ollama 或本地模型来源，再在人设库中给不同角色绑定不同接口/模型。</li>
+            <li>在生图与配音页调用 ComfyUI、Stable Diffusion WebUI 或本地 TTS 后端生成素材。</li>
+            <li>通过导出工作区备份或迁移到其他电脑。</li>
+          </ol>
+          <h4>模式说明</h4>
+          <p>普通模式适合全年龄创作。NSFW 模式只改变本软件内模板标记和内容过滤提示，不绕过任何第三方服务限制；请确保创作内容符合法律、平台规则和素材授权。</p>
+          <h4>接口说明</h4>
+          <p>Ollama 默认调用 <code>http://127.0.0.1:11434/api/chat</code>。OpenAI 兼容接口默认按 <code>/v1/chat/completions</code> 格式发送。由于浏览器安全策略，部分云 API 需要通过本地代理服务转发。</p>
+          <h4>文档分析说明</h4>
+          <p>v1.0.0 第一阶段支持 txt/md。快速模式适合短篇、片段和会话；章节模式会拆章或自动切块，归档小说摘要、主要冲突、叙事风格、章节分析和角色候选。人物提炼结果可以保存到人设库。</p>
+          <p>RAG 设置在“接口与环境”页面单独保存，可选择专用 API/Ollama 分组和模型。第一阶段会记录配置，后续深度模式会接入索引和检索增强。</p>
+          <h4>桌面版说明</h4>
+          <p>桌面版入口是 <code>desktop/main.js</code>。首次运行需要安装 Electron 依赖；绿色打包后用户只需要启动 exe 或 bat，不需要浏览器。</p>
+        </article>
+      </section>
+    </main>
+  </div>
+
+      <template id="libraryTemplate">
+    <aside class="panel library-list-panel">
+      <div class="section-head">
+        <h3 class="library-title"></h3>
+        <button class="ghost add-item" data-tip="在当前分组中新建一条资产。">新增</button>
+      </div>
+      <label>分组</label>
+      <div class="group-row">
+        <select class="group-select"></select>
+        <button class="secondary add-group" data-tip="新增保存分组，用于分类管理资产。">新分组</button>
+      </div>
+      <div class="group-actions">
+        <button class="secondary rename-group">重命名</button>
+        <button class="secondary move-group-up">前移</button>
+        <button class="secondary move-group-down">后移</button>
+        <button class="danger delete-group">删除分组</button>
+      </div>
+      <div class="group-bar" aria-label="分组快捷栏"></div>
+      <div class="item-list"></div>
+    </aside>
+    <section class="panel editor-panel">
+      <div class="section-head">
+        <h3 class="editor-title">编辑</h3>
+        <div class="button-row">
+          <button class="secondary ai-generate-item" data-tip="调用当前可用模型，并引用人设库、用户身份、世界设定、故事设定中已保存的内容，自动生成并填充当前库设定。">AI生成设定</button>
+          <button class="secondary duplicate-item" data-tip="复制当前资产，方便做变体。">复制</button>
+          <button class="danger delete-item" data-tip="删除当前资产，只影响软件保存的数据。">删除</button>
+          <button class="primary save-item" data-tip="保存当前编辑区的内容。">保存</button>
+        </div>
+      </div>
+      <div class="template-row"></div>
+      <div class="persona-tools"></div>
+      <div class="editor-form"></div>
+      <div class="import-row">
+        <label class="file-button secondary">
+          导入文本/JSON
+          <input class="asset-import" type="file" accept=".txt,.md,.json,application/json,text/plain,text/markdown">
+        </label>
+        <button class="secondary export-item" data-tip="把当前资产导出为独立 JSON 文件。">导出当前资产</button>
+      </div>
+    </section>
+  </template>
+
+  <div id="appModal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal">
+      <h3 id="modalTitle">操作</h3>
+      <p id="modalMessage"></p>
+      <input id="modalInput" class="modal-input">
+      <div class="button-row modal-actions">
+        <button id="modalCancel" class="secondary">取消</button>
+        <button id="modalConfirm" class="primary">确认</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="assets/app.js"></script>
+</body>
+</html>

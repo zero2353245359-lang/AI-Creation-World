@@ -1,0 +1,49 @@
+{
+  "name": "ai-creation-world",
+  "version": "2.0.0",
+  "description": "AI-创作与世界：独立窗口 AI 角色、世界、故事与生成工作台",
+  "main": "desktop/main.js",
+  "private": true,
+  "scripts": {
+    "desktop": "electron --disable-gpu --disable-gpu-compositing --disable-software-rasterizer --in-process-gpu .",
+    "start": "electron --disable-gpu --disable-gpu-compositing --disable-software-rasterizer --in-process-gpu .",
+    "check": "node --check assets/app.js && node --check desktop/main.js && node --check desktop/preload.js",
+    "pack:win": "electron-builder --win --dir",
+    "dist:win": "electron-builder --win portable"
+  },
+  "dependencies": {
+    "extract-zip": "^2.0.1"
+  },
+  "devDependencies": {
+    "electron": "^31.7.7",
+    "electron-builder": "^24.13.3"
+  },
+  "build": {
+    "appId": "local.ai.creation-world",
+    "productName": "AI-创作与世界",
+    "asar": true,
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "index.html",
+      "assets/**/*",
+      "desktop/**/*",
+      "README.md",
+      "首次使用说明.txt",
+      "项目进程/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "portable/runtime/README.md",
+        "to": "portable/runtime/README.md"
+      }
+    ],
+    "win": {
+      "target": [
+        "portable",
+        "dir"
+      ]
+    }
+  }
+}
